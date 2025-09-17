@@ -24,7 +24,7 @@ bash nestify.bash
 ```
 it is important to run structural_validation.py on it to ensure all properties are conserved between the two implementations.
 
-(Note that there was a bug here - the atlas directory in the circuit config sucked)
+(Note that there was a bug here - the atlas directory in the circuit config needed to be fixed, and I had to rerun the validations after)
 
 nest-version/fixed_circuit_config.json
 --------------------------------------

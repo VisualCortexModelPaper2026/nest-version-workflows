@@ -15,6 +15,8 @@ validations = [
 outdir = Path(sys.argv[1])
 confpaths = sys.argv[2:]
 models = [bbm.BBPCircuit(configpath) for configpath in confpaths]
+models[0].label = 'original'
+models[1].label = 'adjusted'
 outdir.mkdir(exist_ok=True)
 for validation in validations:
     print(validation.__name__)
