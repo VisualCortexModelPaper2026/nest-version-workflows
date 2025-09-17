@@ -1,0 +1,77 @@
+The original and NEST version of the model are side-by-side here.
+In retrospect, I probably should have continued on with the luigi workflow in circuits-team-workflow.
+As it is, I unfortunately have a bunch of scripts that are run manually.
+
+
+sonata
+-------
+The sonata/ directory contains the model as it was at the time of bluebrain's closing.
+Since then, I have reimplemented it with the NEST simulator.
+
+the nest-version in here is broken, I made several mistakes in creating it.
+
+Within sonata/ there are also two rewired versions of the model.
+before_calibration refers to a rewiring that does not change the conditional probability distribution of synapses on appositions.
+
+
+nest-version
+------------
+
+Contains the initial nest version of the model.
+Created by running
+```
+bash nestify.bash
+```
+it is important to run structural_validation.py on it to ensure all properties are conserved between the two implementations.
+
+(Note that there was a bug here - the atlas directory in the circuit config sucked)
+
+nest-version/fixed_circuit_config.json
+--------------------------------------
+Somehow towards the end of bluebrain I overwrote the LGN model with a new random number seed.
+As a consequence, the thalamocortical connectivity no longer makes any sense.
+I therefore need to re-run the receptive field generation on the nestified model before I can simulate it.
+
+```
+bash impose_thalamocortical_rfs.bash
+```
+
+This also runs the structural thalamocortical validations again, to ensure the script didn't mess any of that up.
+
+
+nest-version/synapse-calibration
+--------------------------------
+
+When we move to NEST from NEURON, we no longer have to concern ourselves with dendritic attenuation.
+Therefore, the synaptic conductances arrived at by calibration of the biophysical model will probably be too strong in the NEST model.
+That is why we scale the synapses to match synaptic conductances observed in mouse visual cortex.
+The resulting model was put in this directory.
+
+That is done with the messy script ~/synaptic_physiology/compare.py
+for the thalamocortical connections, it is done with ~/calibrate_circuit/calibrate_thalamocortical.py
+
+wrapped here in 
+```
+bash calibrate_local_synapses.bash
+bash calibrate_thalamocortical.bash
+```
+
+The two connectomes are manually put into the circuit config file nest-version/synapse-calibration/circuit_config.json
+These also re-run the structural validations 
+
+nest-version/synapse-calibration/ephys_sorted
+---------------------------------------------
+
+Initial simulations showed unrealistic firing rate distributions.
+To mitigate this, we ran ~/background-calibration/sort_rheobase_by_cond.py to assign the least excitable emodels to the cells recieveing the most input
+
+
+
+nest-rewired
+------------
+
+This contains the nest version of the rewired model (sonata/rewiring_by_mclass_NormalizedRFs).
+
+Follows the same directory structure as nest-version, but note that the thalamocortical did not need to be fixed anew.
+Instead, the thalamocortical edge files were set manually in the configs to be the calibrated ones from nest-version
+
