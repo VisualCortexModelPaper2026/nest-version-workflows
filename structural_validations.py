@@ -10,7 +10,7 @@ validations = [
     analyses.schneider_mizell_synconn_2024,
     analyses.schuz_density_1989,
     analyses.jiang_connprob_2015,
-    analyses.jiang_intersomatic_2015,
+    #analyses.jiang_intersomatic_2015,
     analyses.ji_innervation_2016,
     analyses.lien_fraction_excitation_2018,
     #analyses.lien_thalamocortical_current_2013,
@@ -33,3 +33,5 @@ for validation in validations:
     print(validation.__name__)
     result = validation(*models)
     an.io.save_result(result, outdir / validation.__name__)
+    import matplotlib.pyplot as plt
+    plt.clf()

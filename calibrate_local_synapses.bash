@@ -1,0 +1,9 @@
+pushd ~/synaptic_physiology
+srun --pty --qos=hugemem --partition=hugemem --time=2:00:00 --cpus-per-task=8 ~/bluebrain-models/.venv/bin/python ~/synaptic_physiology/compare.py /work/lnmc/visual_cortex/VISp/nest-version/fixed_circuit_config.json
+popd
+srun --pty --qos=hugemem --partition=hugemem --time=4:00:00 --cpus-per-task=8 ~/bluebrain-models/.venv/bin/python structural_validations.py nest-version/synapse-calibration/comparison-validations nest-version/fixed_circuit_config.json nest-version/synapse-calibration/circuit_config.json
+
+pushd nest-version/synapse-calibration
+ln -s ../receptive_fields_blurred_5_degrees.parquet .
+ln -s ../receptive_fields_normalized_5_degrees.parquet .
+popd

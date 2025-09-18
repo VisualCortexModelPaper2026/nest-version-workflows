@@ -57,7 +57,9 @@ bash calibrate_thalamocortical.bash
 ```
 
 The two connectomes are manually put into the circuit config file nest-version/synapse-calibration/circuit_config.json
-These also re-run the structural validations 
+These also re-run the thalamocortical and structural validations
+calibrate_thalamocortical actually needs to be run twice, with a few hours in between, so that the result can be simulated and checked.
+The resulting validation can be found in nest-version/thalamocortical-calibration/calibration_result
 
 nest-version/synapse-calibration/ephys_sorted
 ---------------------------------------------
@@ -75,3 +77,6 @@ This contains the nest version of the rewired model (sonata/rewiring_by_mclass_N
 Follows the same directory structure as nest-version, but note that the thalamocortical did not need to be fixed anew.
 Instead, the thalamocortical edge files were set manually in the configs to be the calibrated ones from nest-version
 
+```
+bash nestify-rewired.bash
+```
