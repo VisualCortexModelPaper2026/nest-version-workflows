@@ -67,7 +67,26 @@ nest-version/synapse-calibration/ephys_sorted
 Initial simulations showed unrealistic firing rate distributions.
 To mitigate this, we ran ~/background-calibration/sort_rheobase_by_cond.py to assign the least excitable emodels to the cells recieveing the most input
 
+```
+bash sort_ephys.bash
+```
 
+simulations
+-----------
+sorted and unsorted background calibration
+
+```
+bash calibrate_background-thal-only.bash nest-version/synapse-calibration
+bash calibrate_background.bash nest-version/synapse-calibration
+```
+bash calibrate_background-thal-only bash nest-version/synapse-calibration/ephys_sorted
+bash calibrate_background.bash nest-version/synapse-calibration/ephys_sorted
+```
+
+Before we can run these, we need to replace all $BASE_DIR in the circuit configs with the absolute paths.
+
+
+sorted and unsorted drifting gratings
 
 nest-rewired
 ------------
@@ -80,3 +99,26 @@ Instead, the thalamocortical edge files were set manually in the configs to be t
 ```
 bash nestify-rewired.bash
 ```
+
+then manually create nest-rewired/fixed_circuit_config.json
+<- I am here
+```
+bash calibrate_rewired_synapses.bash
+```
+
+creates nest-rewired/synapse-calibration
+
+```
+bash sort_rewired_ephys.bash
+```
+
+creates nest-rewired/synapse-calibration/ephys_sorted
+
+and finally
+```
+bash calibrate_background_nothal.bash nest-rewired/synapse-calibration/ephys_sorted
+```
+
+uses the existing activity calibration from nest-version/synapse-calibration/ephys_sorted/thal-only/background-scan to tune the activity locally
+
+drifting grating simulations can then be run

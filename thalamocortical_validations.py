@@ -84,10 +84,11 @@ class TCSpikeModel:
         #simdf = self._cmodel.simulations(params)
         simdf = []
         for _, stim in params[terms.STIMULUS].df.iterrows():
-            paths = list((self.lgn / 'simulations' / 'drifting_grating' / f'ori{stim[terms.STIM_ORIENTATION]}_sf0.04_tf{stim[terms.TEMPORAL_FREQUENCY]}_cont1.0_dims240x120/').glob("trial*"))
+            name =  f'ori{float(stim[terms.STIM_ORIENTATION])}_sf0.04_tf{float(stim[terms.TEMPORAL_FREQUENCY])}_cont1.0_dims240x120/'
+            paths = list((self.lgn / 'simulations' / 'drifting_grating' / name).glob("trial*"))
             simdf.append(pd.DataFrame({
                 'path': paths,
-                **params[[terms.STIM_ORIENTATION, terms.TEMPORAL_FREQUENCY]]
+                **stim[[terms.STIM_ORIENTATION, terms.TEMPORAL_FREQUENCY]]
             } for path in paths))
         simdf = pd.concat(simdf)
         for i, row in simdf.iterrows():

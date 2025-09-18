@@ -5,6 +5,9 @@ import analysis_neuro.io
 from pathlib import Path
 import sys
 
+cpr = analyses.cossell_connprob_corr_2015
+cpr = cpr.with_fields(observations=cpr.observations.assign(**{an.terms.COLUMN_RADIUS: 100}))
+cpr.__name__ = analyses.cossell_connprob_corr_2015.__name__
 validations = [
     analyses.schneider_mizell_connprob_2024,        
     analyses.schneider_mizell_synconn_2024,
@@ -18,7 +21,7 @@ validations = [
     analyses.cossell_correlation_psp_2015,
     analyses.cossell_response_correlation_2015,
     analyses.lee_connprob_2016,
-    analyses.cossell_connprob_corr_2015,
+    cpr,
     #campagnola_connprob,
 ]
 
