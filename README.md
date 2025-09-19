@@ -85,6 +85,13 @@ bash calibrate_background.bash nest-version/synapse-calibration/ephys_sorted
 
 Before we can run these, we need to replace all $BASE_DIR in the circuit configs with the absolute paths.
 
+manually symlink the best result to fully-calibrated/
+
+Then, drifting gratings can be run
+
+```
+bash validate_functional.bash
+```
 
 sorted and unsorted drifting gratings
 
@@ -105,7 +112,7 @@ then manually create nest-rewired/fixed_circuit_config.json
 ```
 bash calibrate_rewired_synapses.bash
 ```
-
+(again I need to manually make the circuit config)
 creates nest-rewired/synapse-calibration
 
 ```
