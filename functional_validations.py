@@ -8,21 +8,27 @@ import sys
 cpr = analyses.cossell_connprob_corr_2015
 cpr = cpr.with_fields(observations=cpr.observations.assign(**{an.terms.COLUMN_RADIUS: 100}))
 cpr.__name__ = analyses.cossell_connprob_corr_2015.__name__
+
+siegle = analyses.siegle_osi_2019.with_fields(observations=analyses.siegle_osi_2019.observations.etl.q({an.terms.REGION: 'VISp'}))
+siegle.__name__ = analyses.siegle_osi_2019.__name__
+
 validations = [
-    analyses.siegle_osi_2019,
-    analyses.ma_spontaneous_2010
+    analyses.ma_spontaneous_2010,
+    siegle,
 ]
 
 outdir = Path(sys.argv[1])
 confpaths = sys.argv[2:]
-models = [bbm.BBPCircuit(configpath) for configpath in confpaths]
+models = [bbm.BBPCircuit(configpath, simulator='NEST') for configpath in confpaths]
 # TODO: we need some check in analysis-neuro that models have unique labels
 models[0].label = 'original'
-models[1].label = 'adjusted'
+model = models[0]
+shuffled = bbm.BBPCircuit(confpaths[0], simulator='NEST', shuffle=True)
+shuffled.label = 'control'
 outdir.mkdir(exist_ok=True)
 for validation in validations:
     print(validation.__name__)
-    result = validation(*models)
+    result = validation(shuffled, model)
     an.io.save_result(result, outdir / validation.__name__)
     import matplotlib.pyplot as plt
     plt.clf()
