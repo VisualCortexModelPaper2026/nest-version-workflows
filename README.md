@@ -70,6 +70,16 @@ To mitigate this, we ran ~/background-calibration/sort_rheobase_by_cond.py to as
 ```
 bash sort_ephys.bash
 ```
+nest-version/synapse-calibration/ephys_sorted/rheobase_scaled
+-------------------------------------------------------------
+
+```
+bash scale_to_rheobase.bash nest-version/synapse-calibration/ephys_sorted/circuit_config.json
+```
+
+```
+bash calibrate_background.bash nest-version/synapse-calibration/ephys_sorted/rheobase_scaled
+```
 
 simulations
 -----------

@@ -1,0 +1,1 @@
+srun --qos=bigmem --partition=bigmem --time=1:00:00 --pty --cpus-per-task=32 ~/bluebrain-models/.venv/bin/python ~/simulations/scale_to_rheobase.py $1
