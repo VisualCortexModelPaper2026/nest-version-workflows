@@ -61,6 +61,9 @@ These also re-run the thalamocortical and structural validations
 calibrate_thalamocortical actually needs to be run twice, with a few hours in between, so that the result can be simulated and checked.
 The resulting validation can be found in nest-version/thalamocortical-calibration/calibration_result
 
+nest-version/thalamocortical-upscaled has increased thalamocortical strength, to see if this affects orientation selectivity
+it was made with ```bash upscale-thalamocortical.bash```
+
 nest-version/synapse-calibration/ephys_sorted
 ---------------------------------------------
 
@@ -126,7 +129,7 @@ bash calibrate_rewired_synapses.bash
 creates nest-rewired/synapse-calibration
 
 ```
-bash sort_rewired_ephys.bash
+bash sort_ephys_rewired.bash
 ```
 
 creates nest-rewired/synapse-calibration/ephys_sorted

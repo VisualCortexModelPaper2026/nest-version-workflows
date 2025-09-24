@@ -1,0 +1,1 @@
+srun --qos=bigmem --partition=bigmem --time=30:00 --cpus-per-task=4 --pty ~/bluebrain-models/.venv/bin/python upscale_thalamocortical.py nest-version/synapse-calibration/circuit_config.json --scale 0.5
