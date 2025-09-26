@@ -87,9 +87,10 @@ class TCSpikeModel:
             name =  f'ori{float(stim[terms.STIM_ORIENTATION])}_sf0.04_tf{float(stim[terms.TEMPORAL_FREQUENCY])}_cont1.0_dims240x120/'
             paths = list((self.lgn / 'simulations' / 'drifting_grating' / name).glob("trial*"))
             simdf.append(pd.DataFrame({
-                'path': paths,
+                'path': path,
                 **stim[[terms.STIM_ORIENTATION, terms.TEMPORAL_FREQUENCY]]
             } for path in paths))
+        #import pdb; pdb.set_trace()
         simdf = pd.concat(simdf)
         for i, row in simdf.iterrows():
             simpath = Path(row['path'])
