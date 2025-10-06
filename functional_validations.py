@@ -9,7 +9,11 @@ cpr = analyses.cossell_connprob_corr_2015
 cpr = cpr.with_fields(observations=cpr.observations.assign(**{an.terms.COLUMN_RADIUS: 100}))
 cpr.__name__ = analyses.cossell_connprob_corr_2015.__name__
 #.drop(columns=an.terms.TEMPORAL_FREQUENCY)
-siegle = analyses.siegle_osi_2019.with_fields(observations=analyses.siegle_osi_2019.observations.etl.q({an.terms.REGION: 'VISp'}))
+import seaborn as sns
+siegle = analyses.siegle_osi_2019.with_fields(
+    observations=analyses.siegle_osi_2019.observations.etl.q({an.terms.REGION: 'VISp'}).dropna(),
+    plotter=sns.boxplot
+)
 siegle.__name__ = analyses.siegle_osi_2019.__name__
 spont = analyses.siegle_spontaneous_2019.with_fields(observations=analyses.siegle_spontaneous_2019.observations.etl.q({an.terms.REGION: 'VISp'}))
 spont.__name__ = analyses.siegle_spontaneous_2019.__name__

@@ -4,7 +4,7 @@ import bluebrain_models as bbm
 import numpy as np
 import matplotlib.pyplot as plt
 
-"""
+
 allrates = bbm.BBPCircuit('fully_calibrated/circuit_config.json', simulator='NEST').simulations.firing_rate(
     an.analyses.siegle_osi_2019.parameters[[an.terms.STIMULUS]].iloc[:1], 
     num_trials=3
@@ -13,7 +13,7 @@ allrates = bbm.BBPCircuit('fully_calibrated/circuit_config.json', simulator='NES
 allrates['pop'] = [gid[0] for gid in allrates['gid']]
 allrates['gid'] = [g[1] for g in allrates['gid']]
 allrates[['gid', 'pop', an.terms.FIRING_RATE, an.terms.TEMPORAL_FREQUENCY, an.terms.STIM_ORIENTATION]].to_parquet('rates_all.parquet')
-"""
+
 allrates = pd.read_parquet("rates_all.parquet")
 allrates = allrates[allrates['pop'] == 'VISp_neurons']
 osi = pd.read_csv("fully_calibrated/validations/siegle_osi_2019/measurements.csv"); osi = osi.drop_duplicates(['dataset', 'gid'])
@@ -25,34 +25,66 @@ plt.scatter(max_frs.loc[mosi.index].values, mosi[an.terms.ORIENTATION_SELECTIVIT
 plt.savefig('max_rate_vs_osi.png'); plt.clf()
 plt.scatter(max_frs.loc[cosi.index].values, cosi)
 plt.savefig('max_rate_vs_cosi.png'); plt.clf()
-grpedcosi = cosi.groupby(pd.cut(max_frs, bins=[0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0, 24.0, 32.0, 64, 128])).mean()
+grpedcosi = cosi.groupby(pd.cut(max_frs, bins=[0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 16.0, 24.0, 32.0, 64, 128])).mean()
+plt.xlabel('max rate (Hz)')
+plt.ylabel('$OSI_{model} - OSI_{control}$')
 plt.plot([i.left for i in grpedcosi.index], grpedcosi.values); plt.savefig('cosi_by_maxfr.png'); plt.clf()
 
+ok_fr = max_frs[np.logical_and(max_frs > 1.0, max_frs < 10)].index
+ok_osi = osi[np.isin(osi['gid'], ok_fr)]
+
+experiment = pd.read_csv("fully_calibrated/validations/siegle_osi_2019/measurements.csv").etl.q({'dataset': 'Siegle2019'})#, 'layer': 'L4', 'spiking class': 'RS'})
+plt.clf()
+plt.hist(experiment[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.8, density=True, label='experiment')
+plt.hist(osi.etl.q({'dataset': 'control', 'layer': 'L4'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.8, density=True, label='control')
+plt.hist(osi.etl.q({'dataset': 'original', 'layer': 'L4'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
+plt.legend()
+plt.savefig('osi-all.png')
+
+plt.clf()
+plt.hist(experiment[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.8, density=True, label='experiment')
+plt.hist(ok_osi.etl.q({'dataset': 'control', 'layer': 'L4'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.8, density=True, label='control')
+plt.hist(ok_osi.etl.q({'dataset': 'original', 'layer': 'L4'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
+plt.legend()
+plt.savefig('ok-frs-only.png')
 
 stim = an.analyses.siegle_osi_2019.parameters[an.terms.STIMULUS].iloc[0].df
 stim_pointer = stim[stim[an.terms.TEMPORAL_FREQUENCY] == 4].pointer()
-
-allratestf4 = bbm.BBPCircuit('fully_calibrated/circuit_config.json', simulator='NEST').simulations.firing_rate(pd.DataFrame({an.terms.STIMULUS: [stim_pointer]}), num_trials=10)
+"""
+allratestf4 = bbm.BBPCircuit('fully_calibrated/circuit_config.json', simulator='NEST').simulations.firing_rate(pd.DataFrame({an.terms.STIMULUS: [stim_pointer]}), num_trials=40)
 allratestf4['pop'] = [gid[0] for gid in allratestf4['gid']]
 allratestf4['gid'] = [g[1] for g in allratestf4['gid']]
 allratestf4[an.terms.TRIAL_ID] = [int(str(p).split('trial')[1]) for p in allratestf4['path']]
 allratestf4[['gid', 'pop', an.terms.FIRING_RATE, an.terms.TEMPORAL_FREQUENCY, an.terms.STIM_ORIENTATION, an.terms.TRIAL_ID]].to_parquet('rates_tf4.parquet')
-
-#allratestf4 = pd.read_parquet("rates_tf4.parquet")
+"""
+allratestf4 = pd.read_parquet("rates_tf4.parquet")
 allratestf4 = allratestf4[allratestf4['pop'] == 'VISp_neurons']
 mositf4 = an.features.g_OSI_signal(allratestf4[an.terms.FIRING_RATE], np.float32(allratestf4[an.terms.STIM_ORIENTATION]), allratestf4[an.terms.CELL_ID])
 
 allratestf4shf = allratestf4.groupby('gid').apply(lambda df: df.assign(**{'firing rate (Hz)': df['firing rate (Hz)'][np.random.permutation(df.index)].values}))
 shositf4 = an.features.g_OSI_signal(allratestf4shf[an.terms.FIRING_RATE], np.float32(allratestf4shf[an.terms.STIM_ORIENTATION]), allratestf4shf[an.terms.CELL_ID])
 
-cositf4 = mositf4 / (shositf4 + mositf4)
+cositf4 = mositf4 - shositf4
 
+plt.clf()
+plt.hist(mositf4, bins=np.linspace(0, 1, 50), alpha=0.8, label='original')
+plt.hist(shositf4, bins=np.linspace(0, 1, 50), alpha=0.8, label='control')
+plt.savefig('osi_tf4.png')
+plt.clf()
+
+max_frs = allratestf4.groupby('gid')[an.terms.FIRING_RATE].max()
 intersection = cositf4.index.intersection(max_frs.index)
 plt.scatter(max_frs.loc[intersection].values, cositf4[intersection].values)
 plt.savefig('max_rate_vs_cosi_tf4.png'); plt.clf()
 
+grpedcosi = cositf4.groupby(pd.cut(max_frs, bins=[0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0, 24.0, 32.0, 64, 128])).mean()
+plt.plot([i.left for i in grpedcosi.index], grpedcosi.values); plt.savefig('cositf4_by_maxfr.png'); plt.clf()
+
+
 meancosi = {}
-for ntrials in range(10):
+meanosi = {}
+meanshosi = {}
+for ntrials in range(40):
     rates = allratestf4[
         allratestf4[an.terms.TRIAL_ID] < ntrials
     ]
@@ -60,6 +92,39 @@ for ntrials in range(10):
     mosi = an.features.g_OSI_signal(rates[an.terms.FIRING_RATE], np.float32(rates[an.terms.STIM_ORIENTATION]), rates[an.terms.CELL_ID])
     shosi = an.features.g_OSI_signal(ratesshf[an.terms.FIRING_RATE], np.float32(ratesshf[an.terms.STIM_ORIENTATION]), ratesshf[an.terms.CELL_ID])
     cosi = mosi - shosi
+    meanosi[ntrials] = mosi.mean()
+    meanshosi[ntrials] = shosi.mean()
     meancosi[ntrials] = cosi.mean()
 
+print(meanosi)
 print(meancosi)
+plt.clf()
+plt.plot(meanshosi.keys(), meanshosi.values())
+plt.plot(meanosi.keys(), meanosi.values())
+plt.savefig('osi-by-nsamples.png')
+plt.clf()
+
+plt.plot(meancosi.keys(), meancosi.values())
+plt.savefig('cosi-by-nsamples.png')
+plt.clf()
+
+
+ok_fr = max_frs[np.logical_and(max_frs > 1.0, max_frs < 10)].index
+ositf4 = osi[np.isin(osi['gid'], mositf4.index)]
+ositf4.loc[ositf4['dataset'] == 'original', an.terms.ORIENTATION_SELECTIVITY] = mositf4.loc[ositf4.loc[ositf4['dataset'] == 'original', 'gid']].values
+ositf4.loc[ositf4['dataset'] == 'control', an.terms.ORIENTATION_SELECTIVITY] = shositf4.loc[ositf4.loc[ositf4['dataset'] == 'control', 'gid']].values
+ok_osi = ositf4[np.isin(ositf4['gid'], ok_fr)]
+
+experiment = pd.read_csv("fully_calibrated/validations/siegle_osi_2019/measurements.csv").etl.q({'dataset': 'Siegle2019', 'layer': 'L4', 'spiking class': 'RS'})
+plt.clf()
+plt.hist(experiment[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=1.0, density=True, label='experiment')
+plt.hist(ositf4.etl.q({'dataset': 'control', 'layer': 'L4', 'spiking class': 'RS'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='control')
+plt.hist(ositf4.etl.q({'dataset': 'original', 'layer': 'L4', 'spiking class': 'RS'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
+plt.legend()
+plt.savefig('osicomp-tf4.png')
+plt.clf()
+plt.hist(experiment[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=1.0, density=True, label='experiment')
+plt.hist(ok_osi.etl.q({'dataset': 'control', 'layer': 'L4', 'spiking class': 'RS'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='control')
+plt.hist(ok_osi.etl.q({'dataset': 'original', 'layer': 'L4', 'spiking class': 'RS'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
+plt.legend()
+plt.savefig('ok-frs-only-tf4.png')
