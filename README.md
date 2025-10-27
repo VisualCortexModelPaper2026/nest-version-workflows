@@ -84,6 +84,15 @@ bash scale_to_rheobase.bash nest-version/synapse-calibration/ephys_sorted/circui
 bash calibrate_background.bash nest-version/synapse-calibration/ephys_sorted/rheobase_scaled
 ```
 
+nest-version/synapse-calibration/ephys_sorted/bkg-calibrated
+------------------------------------------------------------
+
+Generated using the output of simulations/run_simulated_singlecell to ephys_sorted/predict_g
+Then the script bkg-calibrated/make_longrange_syns.py was run to generate the edges file.
+
+This has a per-node background activity calibration.
+
+
 simulations
 -----------
 sorted and unsorted background calibration

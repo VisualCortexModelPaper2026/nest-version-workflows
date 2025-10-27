@@ -3,9 +3,10 @@ import analysis_neuro as an
 import bluebrain_models as bbm
 import numpy as np
 import matplotlib.pyplot as plt
-
-
-allrates = bbm.BBPCircuit('fully_calibrated/circuit_config.json', simulator='NEST').simulations.firing_rate(
+cmodel =  bbm.BBPCircuit('fully_calibrated/circuit_config.json', simulator='NEST')
+neurons = cmodel._circuit.nodes['VISp_neurons'].get()
+"""
+allrates = cmodel.simulations.firing_rate(
     an.analyses.siegle_osi_2019.parameters[[an.terms.STIMULUS]].iloc[:1], 
     num_trials=3
 )
@@ -13,7 +14,7 @@ allrates = bbm.BBPCircuit('fully_calibrated/circuit_config.json', simulator='NES
 allrates['pop'] = [gid[0] for gid in allrates['gid']]
 allrates['gid'] = [g[1] for g in allrates['gid']]
 allrates[['gid', 'pop', an.terms.FIRING_RATE, an.terms.TEMPORAL_FREQUENCY, an.terms.STIM_ORIENTATION]].to_parquet('rates_all.parquet')
-
+"""
 allrates = pd.read_parquet("rates_all.parquet")
 allrates = allrates[allrates['pop'] == 'VISp_neurons']
 osi = pd.read_csv("fully_calibrated/validations/siegle_osi_2019/measurements.csv"); osi = osi.drop_duplicates(['dataset', 'gid'])
@@ -21,6 +22,9 @@ osi['gid'] = np.int32(osi['gid'])
 mosi = osi[osi['dataset'] == 'original'].set_index('gid')
 cosi = mosi['orientation selectivity index'] - (osi[osi['dataset'] == 'control'].set_index('gid')['orientation selectivity index'])
 max_frs = allrates.groupby('gid')[an.terms.FIRING_RATE].max()
+
+plt.hist(max_frs, bins=40); plt.savefig('maxrates.png'); plt.clf()
+
 plt.scatter(max_frs.loc[mosi.index].values, mosi[an.terms.ORIENTATION_SELECTIVITY])
 plt.savefig('max_rate_vs_osi.png'); plt.clf()
 plt.scatter(max_frs.loc[cosi.index].values, cosi)
@@ -30,22 +34,34 @@ plt.xlabel('max rate (Hz)')
 plt.ylabel('$OSI_{model} - OSI_{control}$')
 plt.plot([i.left for i in grpedcosi.index], grpedcosi.values); plt.savefig('cosi_by_maxfr.png'); plt.clf()
 
-ok_fr = max_frs[np.logical_and(max_frs > 1.0, max_frs < 10)].index
+grpedcosi = cosi.groupby(pd.cut(neurons['V_th'], bins=30)).mean()
+plt.xlabel('max rate (Hz)')
+plt.ylabel('$OSI_{model} - OSI_{control}$')
+plt.plot([i.left for i in grpedcosi.index], grpedcosi.values); plt.savefig('cosi_by_vth.png'); plt.clf()
+
+ok_range = np.logical_and(max_frs > 1.0, max_frs < 10)
+print(ok_range.mean(), "FRACTON OK FR")
+ok_fr = max_frs[ok_range].index
 ok_osi = osi[np.isin(osi['gid'], ok_fr)]
 
-experiment = pd.read_csv("fully_calibrated/validations/siegle_osi_2019/measurements.csv").etl.q({'dataset': 'Siegle2019'})#, 'layer': 'L4', 'spiking class': 'RS'})
+query =  {'layer': 'L4', 'spiking class': 'RS'}
+experiment = pd.read_csv("fully_calibrated/validations/siegle_osi_2019/measurements.csv").etl.q({'dataset': 'Siegle2019', **query})
 plt.clf()
 plt.hist(experiment[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.8, density=True, label='experiment')
-plt.hist(osi.etl.q({'dataset': 'control', 'layer': 'L4'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.8, density=True, label='control')
-plt.hist(osi.etl.q({'dataset': 'original', 'layer': 'L4'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
+plt.hist(osi.etl.q({'dataset': 'control', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.8, density=True, label='control')
+plt.hist(osi.etl.q({'dataset': 'original', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
 plt.legend()
+plt.xlabel('OSI')
+plt.ylabel('density')
 plt.savefig('osi-all.png')
 
 plt.clf()
 plt.hist(experiment[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.8, density=True, label='experiment')
-plt.hist(ok_osi.etl.q({'dataset': 'control', 'layer': 'L4'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.8, density=True, label='control')
-plt.hist(ok_osi.etl.q({'dataset': 'original', 'layer': 'L4'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
+plt.hist(ok_osi.etl.q({'dataset': 'control', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.8, density=True, label='control')
+plt.hist(ok_osi.etl.q({'dataset': 'original', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
 plt.legend()
+plt.xlabel('OSI')
+plt.ylabel('density')
 plt.savefig('ok-frs-only.png')
 
 stim = an.analyses.siegle_osi_2019.parameters[an.terms.STIMULUS].iloc[0].df
@@ -115,16 +131,16 @@ ositf4.loc[ositf4['dataset'] == 'original', an.terms.ORIENTATION_SELECTIVITY] = 
 ositf4.loc[ositf4['dataset'] == 'control', an.terms.ORIENTATION_SELECTIVITY] = shositf4.loc[ositf4.loc[ositf4['dataset'] == 'control', 'gid']].values
 ok_osi = ositf4[np.isin(ositf4['gid'], ok_fr)]
 
-experiment = pd.read_csv("fully_calibrated/validations/siegle_osi_2019/measurements.csv").etl.q({'dataset': 'Siegle2019', 'layer': 'L4', 'spiking class': 'RS'})
+experiment = pd.read_csv("fully_calibrated/validations/siegle_osi_2019/measurements.csv").etl.q({'dataset': 'Siegle2019', **query})
 plt.clf()
 plt.hist(experiment[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=1.0, density=True, label='experiment')
-plt.hist(ositf4.etl.q({'dataset': 'control', 'layer': 'L4', 'spiking class': 'RS'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='control')
-plt.hist(ositf4.etl.q({'dataset': 'original', 'layer': 'L4', 'spiking class': 'RS'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
+plt.hist(ositf4.etl.q({'dataset': 'control', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='control')
+plt.hist(ositf4.etl.q({'dataset': 'original', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
 plt.legend()
 plt.savefig('osicomp-tf4.png')
 plt.clf()
 plt.hist(experiment[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=1.0, density=True, label='experiment')
-plt.hist(ok_osi.etl.q({'dataset': 'control', 'layer': 'L4', 'spiking class': 'RS'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='control')
-plt.hist(ok_osi.etl.q({'dataset': 'original', 'layer': 'L4', 'spiking class': 'RS'})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
+plt.hist(ok_osi.etl.q({'dataset': 'control', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='control')
+plt.hist(ok_osi.etl.q({'dataset': 'original', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
 plt.legend()
 plt.savefig('ok-frs-only-tf4.png')

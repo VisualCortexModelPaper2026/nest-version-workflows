@@ -19,8 +19,8 @@ spont = analyses.siegle_spontaneous_2019.with_fields(observations=analyses.siegl
 spont.__name__ = analyses.siegle_spontaneous_2019.__name__
 validations = [
     analyses.ma_spontaneous_2010,
-    siegle,
-    spont
+    spont,
+    #siegle,
 ]
 
 outdir = Path(sys.argv[1])
