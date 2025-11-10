@@ -1,4 +1,6 @@
 
+srun --pty --qos=bigmem --partition=bigmem --time=1:00:00 --cpus-per-task=8 ~/bluebrain-models/.venv/bin/python ~/apply_thalamocortical_stp.py nest-version/fixed_circuit_config.json
+
 srun --pty --qos=bigmem --partition=bigmem --time=1:00:00 --cpus-per-task=16 ~/bluebrain-models/.venv/bin/python ~/calibrate_circuit/calibrate_thalamocortical.py nest-version/fixed_circuit_config.json
 # wierd
 sleep 1s

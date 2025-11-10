@@ -64,6 +64,7 @@ The resulting validation can be found in nest-version/thalamocortical-calibratio
 nest-version/thalamocortical-upscaled has increased thalamocortical strength, to see if this affects orientation selectivity
 it was made with ```bash upscale-thalamocortical.bash```
 
+
 nest-version/synapse-calibration/ephys_sorted
 ---------------------------------------------
 
@@ -151,3 +152,27 @@ bash calibrate_background_nothal.bash nest-rewired/synapse-calibration/ephys_sor
 uses the existing activity calibration from nest-version/synapse-calibration/ephys_sorted/thal-only/background-scan to tune the activity locally
 
 drifting grating simulations can then be run
+
+
+
+with-thresholds
+---------------
+
+format_circuit.py aims to reproduce the rheobase of the neurons, and adjusts their threshold potentials to do so.
+However, this leads to under-estimating the true threshold potential.
+Given that this approach leads to very high firing rates for some populations, we prefer instead to risk over-estimating rheobase to get the threshold potential right.
+
+The commands used can be found in nest-rewired/synapse-calibration/ephys_sorted/with-thresholds/history.py
+
+
+thalamocortical-scaled
+----------------------
+
+L4 firing rates are too high even without background stimulation.
+Lien and scanziani noted that their input was an upper bound, so we must be overestimating by matching it.
+The allen institute must have been able to avoid this in their optimization step.
+
+Lien and scanziani 2013 reported (supplementary fig 3) that without cortical silencing firing rates were 80% of with.
+So we scale thalamic synaptic strength by 80% to compensate.
+
+The mis-named script upscale_thalamocortical.bash scales thalamocortical synapses by certain ratio.

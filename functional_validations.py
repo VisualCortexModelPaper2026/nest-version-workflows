@@ -15,12 +15,12 @@ siegle = analyses.siegle_osi_2019.with_fields(
     plotter=sns.boxplot
 )
 siegle.__name__ = analyses.siegle_osi_2019.__name__
-spont = analyses.siegle_spontaneous_2019.with_fields(observations=analyses.siegle_spontaneous_2019.observations.etl.q({an.terms.REGION: 'VISp'}))
+spont = analyses.siegle_spontaneous_2019.with_fields(observations=analyses.siegle_spontaneous_2019.observations.etl.q({an.terms.REGION: ['VISp', 'LGd', 'LGd-co', 'LGd-sh']}))
 spont.__name__ = analyses.siegle_spontaneous_2019.__name__
 validations = [
     analyses.ma_spontaneous_2010,
     spont,
-    #siegle,
+    siegle,
 ]
 
 outdir = Path(sys.argv[1])
