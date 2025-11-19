@@ -61,9 +61,12 @@ These also re-run the thalamocortical and structural validations
 calibrate_thalamocortical actually needs to be run twice, with a few hours in between, so that the result can be simulated and checked.
 The resulting validation can be found in nest-version/thalamocortical-calibration/calibration_result
 
-nest-version/thalamocortical-upscaled has increased thalamocortical strength, to see if this affects orientation selectivity
-it was made with ```bash upscale-thalamocortical.bash```
+There was a bug, as a result of the way simulations are run the thalamocortical activity was scaled based on the old short-term plasticity parameters.
+To address this, the calibration was rerun again on the calibrated circuit, the output is in thalamocortical-calibration/thalamocortical-calibration
 
+
+#For the non-sorted rewired calibration, I manually increased the amount of input to L5_PVs, because these were under-active in the full simulations.
+#I suspect a mutual antagonism with L4PVs.
 
 nest-version/synapse-calibration/ephys_sorted
 ---------------------------------------------

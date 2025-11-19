@@ -129,7 +129,11 @@ class TCSpikeModel:
             input_spikes = self._input_spikes(row)
             syns = self._get_connections(row)
             for tgid, synapses in tqdm(syns.groupby('@target_node'), total=len(syns['@target_node'].unique())):
-                sgid_weights = synapses.groupby(['@source_node'])['weight'].sum()
+                if 'weight' in synapses.columns:
+                    wt = 'weight'
+                else:
+                    wt = 'conductance'
+                sgid_weights = synapses.groupby(['@source_node'])[wt].sum()
                 tgid_spikes = input_spikes.etl.q({'node_ids': sgid_weights.index})
                 for simid, spikes in tgid_spikes.groupby('path'):
                     hist = 0

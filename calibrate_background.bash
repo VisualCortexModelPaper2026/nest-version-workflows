@@ -14,7 +14,7 @@ python ~/background-calibration/scan_compensation.py create $THALDIR/circuit_con
 
 echo "Time to sleep"
 sleep 3m
-sleep 20m
+sleep 50m
 
 
 srun --pty --time=30:00 --qos=bigmem --partition=bigmem python ~/background-calibration/scan_compensation.py evaluate $THALDIR/circuit_config.json $THALDIR/background-scan-new/optimal_per_type.json

@@ -5,6 +5,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 cmodel =  bbm.BBPCircuit('fully_calibrated/circuit_config.json', simulator='NEST')
 neurons = cmodel._circuit.nodes['VISp_neurons'].get()
+
 """
 allrates = cmodel.simulations.firing_rate(
     an.analyses.siegle_osi_2019.parameters[[an.terms.STIMULUS]].iloc[:1], 
@@ -22,24 +23,31 @@ osi['gid'] = np.int32(osi['gid'])
 mosi = osi[osi['dataset'] == 'original'].set_index('gid')
 cosi = mosi['orientation selectivity index'] - (osi[osi['dataset'] == 'control'].set_index('gid')['orientation selectivity index'])
 max_frs = allrates.groupby('gid')[an.terms.FIRING_RATE].max()
-
+col = cmodel._circuit.nodes['VISp_neurons'].get('SM-center-300um')
+col['maxfr'] = 0 
+col_active = max_frs.index.intersection(col.index)
+col.loc[col_active, 'maxfr'] = max_frs[col_active]
+col['active'] = col['maxfr'] > 0
+print("Fraction active:", col['active'].mean())
+print(col.groupby('mclass')['active'].mean())
 plt.hist(max_frs, bins=40); plt.savefig('maxrates.png'); plt.clf()
 
 plt.scatter(max_frs.loc[mosi.index].values, mosi[an.terms.ORIENTATION_SELECTIVITY])
 plt.savefig('max_rate_vs_osi.png'); plt.clf()
 plt.scatter(max_frs.loc[cosi.index].values, cosi)
 plt.savefig('max_rate_vs_cosi.png'); plt.clf()
-grpedcosi = cosi.groupby(pd.cut(max_frs, bins=[0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 16.0, 24.0, 32.0, 64, 128])).mean()
+grped = cosi.groupby(pd.cut(max_frs, bins=[0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 16.0, 24.0, 32.0, 64, 128]))
+grpedcosi = grped.mean()
 plt.xlabel('max rate (Hz)')
 plt.ylabel('$OSI_{model} - OSI_{control}$')
-plt.plot([i.left for i in grpedcosi.index], grpedcosi.values); plt.savefig('cosi_by_maxfr.png'); plt.clf()
+plt.errorbar([i.left for i in grpedcosi.index], grpedcosi.values, yerr=grped.std()/10, color='black'); plt.savefig('cosi_by_maxfr.png'); plt.clf()
 
 grpedcosi = cosi.groupby(pd.cut(neurons['V_th'], bins=30)).mean()
 plt.xlabel('max rate (Hz)')
 plt.ylabel('$OSI_{model} - OSI_{control}$')
 plt.plot([i.left for i in grpedcosi.index], grpedcosi.values); plt.savefig('cosi_by_vth.png'); plt.clf()
 
-ok_range = np.logical_and(max_frs > 1.0, max_frs < 10)
+ok_range = np.logical_and(max_frs > 0.3, max_frs < 3)
 print(ok_range.mean(), "FRACTON OK FR")
 ok_fr = max_frs[ok_range].index
 ok_osi = osi[np.isin(osi['gid'], ok_fr)]

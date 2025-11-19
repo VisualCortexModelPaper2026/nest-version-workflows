@@ -8,9 +8,9 @@ import numpy as np
 
 CONDUCTANCE_COEFFICIENT = json.loads(
     Path('/home/dictus/background-calibration/conductance_coefficient.json').read_text())['cond/weight']
-subdir = Path("nest-version/synapse-calibration/ephys_sorted/bkg-calibrated")
-
-with h5.File("nest-version/synapse-calibration/ephys_sorted/predict_g/VISp_neurons.h5") as hf:
+subdir = Path("nest-rewired/synapse-calibration/ephys_sorted/bkg-calibrated")
+subdir.mkdir(exist_ok=True)
+with h5.File("nest-rewired/synapse-calibration/ephys_sorted/per-cell-calibration/VISp_neurons.h5") as hf:
     g_by_node = np.array(hf['nodes']['VISp_neurons']['0']['f_b'])
     node_ids = np.array(hf['nodes']['VISp_neurons']['node_id'])
     
