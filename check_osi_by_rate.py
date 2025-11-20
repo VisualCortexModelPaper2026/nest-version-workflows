@@ -36,7 +36,7 @@ plt.scatter(max_frs.loc[mosi.index].values, mosi[an.terms.ORIENTATION_SELECTIVIT
 plt.savefig('max_rate_vs_osi.png'); plt.clf()
 plt.scatter(max_frs.loc[cosi.index].values, cosi)
 plt.savefig('max_rate_vs_cosi.png'); plt.clf()
-grped = cosi.groupby(pd.cut(max_frs, bins=[0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 16.0, 24.0, 32.0, 64, 128]))
+grped = cosi.groupby(pd.cut(max_frs, bins=[0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 16.0, 24.0, 32.0]))
 grpedcosi = grped.mean()
 plt.xlabel('max rate (Hz)')
 plt.ylabel('$OSI_{model} - OSI_{control}$')
@@ -47,7 +47,7 @@ plt.xlabel('max rate (Hz)')
 plt.ylabel('$OSI_{model} - OSI_{control}$')
 plt.plot([i.left for i in grpedcosi.index], grpedcosi.values); plt.savefig('cosi_by_vth.png'); plt.clf()
 
-ok_range = np.logical_and(max_frs > 0.3, max_frs < 3)
+ok_range = np.logical_and(max_frs > 0.5, max_frs < 10)
 print(ok_range.mean(), "FRACTON OK FR")
 ok_fr = max_frs[ok_range].index
 ok_osi = osi[np.isin(osi['gid'], ok_fr)]
