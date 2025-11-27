@@ -7,12 +7,12 @@ import sys
 from tqdm import tqdm
 
 uncalibrated = Path(sys.argv[1])
-scan = uncalibrated.parent / 'background-scan-new'
+scan = uncalibrated
 opts = json.loads((scan / 'optimal_per_type.json').read_text())
 
 popname = 'longrange_neurons__VISp_neurons__chemical_synapse'
 
-edges = []
+edges = {}
 for typ, opt in tqdm(opts.items()):
     circ = bp.Circuit(
         scan / f'amp{opt}' / 'circuit_config.json'
@@ -28,9 +28,12 @@ for typ, opt in tqdm(opts.items()):
         ok = ~cells['fs']
 
     tgids = cells[ok & cells['islayer']].index
-    edges.append(epop.afferent_edges(tgids, properties=epop.property_names))
+    e = epop.afferent_edges(tgids, properties=epop.property_names)
+    assert 'receptor_type' in e
+    edges[typ] = (e)
 
-fully_calibrated = uncalibrated.parent / 'fully_calibrated'
+fully_calibrated = uncalibrated / 'fully_calibrated'
 fully_calibrated.mkdir(exist_ok=True)
-
-sonata_writer.write_edges({popname: pd.concat(edges)}, fully_calibrated / f'{popname}.h5')
+catted = pd.concat(list(edges.values()))
+catted['receptor_type'] = catted['receptor_type'].astype(int)
+sonata_writer.write_edges({popname: catted}, fully_calibrated / f'{popname}.h5')

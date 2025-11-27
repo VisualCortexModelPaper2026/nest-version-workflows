@@ -25,3 +25,4 @@ for spf in tqdm(list((circdir / 'simulations' / 'drifting_grating').glob('*/*/ou
     plt.clf()
     print(len(visp_spikes), len(visp_spont))
 
+
