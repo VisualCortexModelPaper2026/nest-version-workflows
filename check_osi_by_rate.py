@@ -22,7 +22,7 @@ if not (base_dir / "rates_tf4.parquet").exists():
     allratestf4['gid'] = [g[1] for g in allratestf4['gid']]
     allratestf4[an.terms.TRIAL_ID] = [int(str(p).split('trial')[1]) for p in allratestf4['path']]
     allratestf4[['gid', 'pop', an.terms.FIRING_RATE, an.terms.TEMPORAL_FREQUENCY, an.terms.STIM_ORIENTATION, an.terms.TRIAL_ID]].to_parquet(base_dir / 'rates_tf4.parquet')
-assert False
+
 
 if not (base_dir / "rates_all.parquet").exists():
     allrates = cmodel.simulations.firing_rate(
@@ -40,6 +40,7 @@ osi = pd.read_csv(base_dir / "validations/siegle_osi_2019/measurements.csv"); os
 osi['gid'] = np.int32(osi['gid'])
 mosi = osi[osi['dataset'] == 'original'].set_index('gid')
 cosi = mosi['orientation selectivity index'] - (osi[osi['dataset'] == 'control'].set_index('gid')['orientation selectivity index'])
+"""
 max_frs = allrates.groupby('gid')[an.terms.FIRING_RATE].max()
 col = cmodel._circuit.nodes['VISp_neurons'].get('SM-center-300um')
 col['maxfr'] = 0 
@@ -58,6 +59,7 @@ grped = cosi.groupby(pd.cut(max_frs, bins=[0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0,
 grpedcosi = grped.mean()
 plt.xlabel('max rate (Hz)')
 plt.ylabel('$OSI_{model} - OSI_{control}$')
+
 plt.errorbar([(i.left + i.right) / 2 for i in grpedcosi.index], grpedcosi.values, yerr=grped.std()/10, color='black'); plt.savefig(output_dir / 'cosi_by_maxfr.png'); plt.clf()
 
 grpedcosi = cosi.groupby(pd.cut(neurons['V_th'], bins=30)).mean()
@@ -89,7 +91,7 @@ plt.legend()
 plt.xlabel('OSI')
 plt.ylabel('density')
 plt.savefig(output_dir / 'ok-frs-only.png')
-
+"""
 
 allratestf4 = pd.read_parquet(base_dir / "rates_tf4.parquet")
 allratestf4 = allratestf4[allratestf4['pop'] == 'VISp_neurons']
@@ -107,13 +109,30 @@ plt.savefig(output_dir / 'osi_tf4.png')
 plt.clf()
 
 
-max_frs = allratestf4.groupby('gid')[an.terms.FIRING_RATE].max()
+max_frs = allratestf4.groupby(['gid', an.terms.STIM_ORIENTATION])[an.terms.FIRING_RATE].mean().reset_index().groupby('gid')[an.terms.FIRING_RATE].max()
 intersection = cositf4.index.intersection(max_frs.index)
 plt.scatter(max_frs.loc[intersection].values, cositf4[intersection].values)
 plt.savefig(output_dir / 'max_rate_vs_cosi_tf4.png'); plt.clf()
 
-grpedcosi = cositf4.groupby(pd.cut(max_frs, bins=[0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0, 24.0, 32.0, 64, 128])).mean()
-plt.plot([i.left for i in grpedcosi.index], grpedcosi.values); plt.savefig(output_dir / 'cositf4_by_maxfr.png'); plt.clf()
+
+plt.clf()
+plt.xlabel('max rate (Hz)')
+#plt.ylabel('$OSI_{model} - OSI_{control}$')
+plt.xscale('log', base=10)
+plt.yscale('log', base=10)
+bn = np.logspace(-1, 2, num=20)#[0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0, 24.0, 32.0, 64]
+grped = cositf4.groupby(pd.cut(max_frs, bins=bn), observed=True)
+grpedcosi = grped.mean()
+#plt.plot([i.left for i in grpedcosi.index], grpedcosi.values); plt.savefig(output_dir / 'cositf4_by_maxfr.png'); plt.clf()
+grpedosi = mositf4.groupby(pd.cut(max_frs, bins=bn), observed=True).mean()
+grpedshosi = shositf4.groupby(pd.cut(max_frs, bins=bn), observed=True).mean()
+plt.plot([(i.left + i.right) / 2 for i in grpedosi.index], grpedosi.values, color='tab:blue', label='model')
+plt.plot([(i.left + i.right) / 2 for i in grpedshosi.index], grpedshosi.values, color='tab:gray', label='control')
+plt.errorbar([(i.left + i.right) / 2 for i in grpedcosi.index], grpedcosi.values, yerr=grped.std()/10, color='black', label='difference')
+plt.legend()
+#plt.ylim(0, (grpedcosi.max() + grped.std()/10).max())
+plt.savefig(output_dir / 'cosi_by_maxfr_tf4.png'); plt.clf()
+
 
 plt.clf()
 frs_ok = max_frs[(max_frs > 0) & (max_frs < 10)]
@@ -121,7 +140,7 @@ plt.hist(mositf4.loc[frs_ok.index], bins=np.linspace(0, 1, 50), alpha=0.8, label
 plt.hist(shositf4.loc[frs_ok.index], bins=np.linspace(0, 1, 50), alpha=0.8, label='control')
 plt.savefig(output_dir / 'osi_tf4_okonly.png')
 plt.clf()
-
+"""
 meancosi = {}
 meanosi = {}
 meanshosi = {}
@@ -148,7 +167,7 @@ plt.clf()
 plt.plot(meancosi.keys(), meancosi.values())
 plt.savefig(output_dir / 'cosi-by-nsamples.png')
 plt.clf()
-
+"""
 
 ok_fr = max_frs[np.logical_and(max_frs > 1.0, max_frs < 5)].index
 ositf4 = osi[np.isin(osi['gid'], mositf4.index)]
@@ -264,12 +283,12 @@ for l in ['L3', 'L4', 'L5', 'L6']:
     plt.hist(ositf4.etl.q({'dataset': 'control', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='control')
     plt.hist(ositf4.etl.q({'dataset': 'original', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
     plt.legend()
-    plt.savefig(output_dir / 'osicomp-tf4-{l}.png')
+    plt.savefig(output_dir / f'osicomp-tf4-{l}.png')
     plt.clf()
     plt.hist(experiment[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=1.0, density=True, label='experiment')
     plt.hist(ok_osi.etl.q({'dataset': 'control', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='control')
     plt.hist(ok_osi.etl.q({'dataset': 'original', **query})[an.terms.ORIENTATION_SELECTIVITY], bins=np.linspace(0, 1, 50), alpha=0.6, density=True, label='model')
     plt.legend()
-    plt.savefig(output_dir / 'ok-frs-only-tf4-{l}.png')
+    plt.savefig(output_dir / f'ok-frs-only-tf4-{l}.png')
 
 allratestf4.to_parquet(base_dir / "rates_tf4_spont_subtracted.parquet")

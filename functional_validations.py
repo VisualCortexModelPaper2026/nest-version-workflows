@@ -10,8 +10,10 @@ cpr = cpr.with_fields(observations=cpr.observations.assign(**{an.terms.COLUMN_RA
 cpr.__name__ = analyses.cossell_connprob_corr_2015.__name__
 #.drop(columns=an.terms.TEMPORAL_FREQUENCY)
 import seaborn as sns
+obsonly = analyses.siegle_osi_2019.observations.etl.q({an.terms.REGION: 'VISp'}).dropna()
+obsonly[an.terms.STIMULUS] = obsonly[an.terms.STIMULUS].iloc[0].df.etl.q({an.terms.TEMPORAL_FREQUENCY: 4}).pointer()
 siegle = analyses.siegle_osi_2019.with_fields(
-    observations=analyses.siegle_osi_2019.observations.etl.q({an.terms.REGION: 'VISp'}).dropna(),
+    observations=obsonly,
     plotter=sns.boxplot
 )
 siegle.__name__ = analyses.siegle_osi_2019.__name__
@@ -20,7 +22,7 @@ spont.__name__ = analyses.siegle_spontaneous_2019.__name__
 validations = [
     analyses.ma_spontaneous_2010,
     spont,
-    #siegle,
+    siegle,
 ]
 
 outdir = Path(sys.argv[1])

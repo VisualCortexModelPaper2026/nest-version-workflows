@@ -38,31 +38,37 @@ def load_billeh_data(dirpath):
 allen_nodes = load_billeh_data(Path("/work/lnmc/visual_cortex/allen_point"))
 allen_nodes[an.terms.SPIKING_CLASS] = ['FS' if 'Pvalb' in pn else 'RS' for pn in allen_nodes['pop_name']]
 allen_nodes[an.terms.REGION] = 'VISp'
-allen_rates = []
-for ratefile in tqdm(list(Path("/work/lnmc/visual_cortex/allen_point/simulations").glob("*driftingGratings*.txt"))):
-    spikes = pd.read_csv(ratefile, sep=' ', header=None)
-    spikes = spikes[spikes[0] > 500]
-    rate = spikes.groupby(1)[0].count().reindex(allen_nodes.index, fill_value=0.) / 2.5
-    allen_rates.append(pd.DataFrame({
-        an.terms.FIRING_RATE: rate.fillna(0),
-        an.terms.SPIKING_CLASS: allen_nodes[an.terms.SPIKING_CLASS],
-        an.terms.LAYER: allen_nodes[an.terms.LAYER],
-        an.terms.CELL_ID: allen_nodes.index,
-        an.terms.REGION: 'VISp',
-        an.terms.STIM_ORIENTATION: float(str(ratefile).split("_ori")[1].split('_')[0])
-    }))
-allen_rates = pd.concat(allen_rates)
+if not Path("allen_rates.parquet").exists():
+    allen_rates = []
+    for ratefile in tqdm(list(Path("/work/lnmc/visual_cortex/allen_point/simulations").glob("*driftingGratings*.txt"))):
+        spikes = pd.read_csv(ratefile, sep=' ', header=None)
+        spikes = spikes[spikes[0] > 500]
+        rate = spikes.groupby(1)[0].count().reindex(allen_nodes.index, fill_value=0.) / 2.5
+        allen_rates.append(pd.DataFrame({
+            an.terms.FIRING_RATE: rate.fillna(0),
+            an.terms.SPIKING_CLASS: allen_nodes[an.terms.SPIKING_CLASS],
+            an.terms.LAYER: allen_nodes[an.terms.LAYER],
+            an.terms.CELL_ID: allen_nodes.index,
+            an.terms.REGION: 'VISp',
+            an.terms.STIM_ORIENTATION: float(str(ratefile).split("_ori")[1].split('_')[0])
+        }))
+    allen_rates = pd.concat(allen_rates)
+    allen_rates.to_parquet('allen_rates.parquet')
+allen_rates = pd.read_parquet('allen_rates.parquet')
+
 print(allen_rates)
 
 # in retrospect, should I have left these as average firing rates?
 
-def violins(thalamocortical: Path, full: Path, output: Path):
-    """Create violin plots comparing two models to the data"""
+def multihist(thalamocortical: Path, full: Path, output: Path):
+    """Create histogram plots comparing two models to the data"""
     output.mkdir(exist_ok=True)
     tc_rates = pd.read_parquet(thalamocortical / 'rates_tf4.parquet')
+    tc_rates = tc_rates[tc_rates['temporal frequency (Hz)'] == 4]
     tc_rates = tc_rates[tc_rates['pop'] == 'VISp_neurons']
     full_rates = pd.read_parquet(full / 'rates_tf4.parquet')
     full_rates = full_rates[full_rates['pop'] == 'VISp_neurons']
+    (output / 'paths.txt').write_text(f'"thalamocortical": {str(thalamocortical)}\n, "full": {str(full)}')
     tc_relrates = _group_and_relativize(tc_rates).reset_index()
     full_relrates = _group_and_relativize(full_rates).reset_index()
     shuffled = _shuffle(full_rates)
@@ -77,18 +83,32 @@ def violins(thalamocortical: Path, full: Path, output: Path):
     allen_relrates = _group_and_relativize(allen_rates).reset_index()
     allen_osi = _osi(allen_relrates, allen_nodes).assign(**{an.terms.DATASET: 'Billeh2020'})
     combined = pd.concat([siegle_osi, tc_osi, full_osi, shf_osi, allen_osi])
-    compare = [('thalamocortical', 'full'), ('Siegle2021', 'full'), ('control', 'full'), ('Siegle2021', 'Billeh2020'), ('Billeh2020', 'full')]
+    compare = [
+        ('thalamocortical', 'full'), 
+        ('Siegle2021', 'full'),
+        ('control', 'full'),
+        ('Siegle2021', 'Billeh2020'),
+        ('Billeh2020', 'full'),
+        ('Siegle2021', 'control', 'thalamocortical'),
+        ('Siegle2021', 'control', 'full'),
+        ('Siegle2021', 'control', 'thalamocortical', 'full')
+    ]
     palette = {
         'Siegle2021': 'tab:blue',
+        'control': 'tab:gray',
         'thalamocortical': 'tab:orange',
-        'control': 'tab:orange',
-        'full': 'tab:green',
         'Billeh2020': 'tab:orange',
+        'full': 'tab:green',
     }
-    for dset1, dset2 in compare:
-        twodsets = combined.etl.q({an.terms.DATASET: [dset1, dset2]})
-        print((twodsets[an.terms.DATASET] == dset1).mean())
-        print((twodsets[an.terms.DATASET] == dset2).mean())
+    zorder = {ds: i for i, ds in enumerate(palette)}
+    bins = {
+        'RS': np.linspace(0, 1, 20),
+        'FS': np.linspace(0, 1, 10)
+    }
+    for dsets in compare:
+        twodsets = combined.etl.q({an.terms.DATASET: dsets})
+        #print((twodsets[an.terms.DATASET] == dset1).mean())
+        #print((twodsets[an.terms.DATASET] == dset2).mean())
         #plt.clf()
         #plt.hist(twodsets[twodsets[an.terms.DATASET] == dset1][an.terms.ORIENTATION_SELECTIVITY], alpha=0.5, density=True)
         #plt.hist(twodsets[twodsets[an.terms.DATASET] == dset2][an.terms.ORIENTATION_SELECTIVITY], alpha=0.5, density=True)
@@ -96,15 +116,23 @@ def violins(thalamocortical: Path, full: Path, output: Path):
         #import pdb; pdb.set_trace()
         
         twodsets = twodsets[twodsets[an.terms.LAYER] != 'L1']
+        spcls_to_ax = {'RS': 0, 'FS': 1}
+        l_to_ax = {'L23': 0, 'L4': 1, 'L5': 2, 'L6': 3}
+        fig, axes = plt.subplots(len(l_to_ax), 2, sharex=True, figsize=(12.8, 4.8))
         for spclass, data in twodsets.groupby(an.terms.SPIKING_CLASS):
-            fig, axes = plt.subplots(len(data[an.terms.LAYER].unique()), sharex=True)
-            l_to_ax = {'L23': 0, 'L4': 1, 'L5': 2, 'L6': 3}
             for layer, ldata in data.groupby(an.terms.LAYER):
-                ax = axes[l_to_ax[layer]]
+                ax = axes[l_to_ax[layer], spcls_to_ax[spclass]]
+                ax.set_yticks([])
+                if spclass == 'RS':
+                    ax.set_ylabel(layer)
                 for dset, ldsd in ldata.groupby(an.terms.DATASET):
-                    ax.hist(ldsd[an.terms.ORIENTATION_SELECTIVITY].values, alpha=0.5, color=palette[dset], density=True)
+                    ax.hist(ldsd[an.terms.ORIENTATION_SELECTIVITY].values, alpha=0.5, color=palette[dset], density=True, bins=bins[spclass], zorder=zorder[dset])
+                if layer == 'L23':
+                    ax.set_title(spclass)
+            axes[3, spcls_to_ax[spclass]].set_xlabel('OSI')
             #sns.violinplot(ax=ax, data=data, x=an.terms.LAYER, y=an.terms.ORIENTATION_SELECTIVITY, hue=an.terms.DATASET, split=True, palette=palette)
-            plt.savefig(output / f'{spclass}-{dset1}-{dset2}.png')
+        plt.tight_layout()
+        plt.savefig(output / f'{"-".join(dsets)}.png')
 
 def _shuffle(data):
     return data.groupby('gid').apply(lambda df: df.assign(**{an.terms.FIRING_RATE: df[an.terms.FIRING_RATE][np.random.permutation(df.index)].values})).reset_index(drop=True)
@@ -117,10 +145,11 @@ def _group_and_relativize(tc_rates):
 
 
 def _osi(rates, node_props):
+    rates = rates.groupby([an.terms.CELL_ID, an.terms.STIM_ORIENTATION])[an.terms.FIRING_RATE].mean().reset_index()
     values = features.g_OSI_signal(rates[an.terms.FIRING_RATE], rates[an.terms.STIM_ORIENTATION], rates[an.terms.CELL_ID])
     celldata = node_props.loc[values.index, [an.terms.LAYER, an.terms.SPIKING_CLASS, an.terms.REGION]]
     celldata[an.terms.ORIENTATION_SELECTIVITY] = values
     return celldata
 
 
-command(violins)
+command(multihist)

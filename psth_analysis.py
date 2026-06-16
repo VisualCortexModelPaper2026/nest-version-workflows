@@ -18,9 +18,12 @@ for spf in tqdm(list((circdir / 'simulations' / 'drifting_grating').glob('*/*/ou
     spikes = spikes[spikes['timestamps'] > 500]
     visp_spikes = spikes[spikes['population'] == 'VISp_neurons']
 
-    plt.hist(visp_spikes['timestamps'], bins=60, color='orange', label='grating')
-    plt.hist(visp_spont['timestamps'], bins=60, color='gray', alpha=0.6, label='spontaneous')
+    plt.hist(visp_spikes['timestamps'], bins=60, color='tab:green', label='grating')
+    plt.hist(visp_spont['timestamps'], bins=60, color='tab:gray', alpha=0.9, label='spontaneous')
+    plt.xlabel('time (ms)')
+    plt.ylabel('num spikes')
     plt.legend()
+    plt.tight_layout()
     plt.savefig(spf.parent / 'psth.png')
     plt.clf()
     print(len(visp_spikes), len(visp_spont))
