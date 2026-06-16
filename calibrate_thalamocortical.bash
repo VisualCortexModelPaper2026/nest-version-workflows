@@ -26,4 +26,7 @@ ln -s ../lgn .
 ln -s ../node_sets.json .
 popd
 
-srun --pty --qos=bigmem --partition=bigmem --time=1:00:00 --cpus-per-task=16 ~/bluebrain-models/.venv/bin/python ~/calibrate_thalamocortical/calibrate_thalamocortical.py nest-version/thalamocortical-calibration/circuit_config.json
+#srun --pty --qos=bigmem --partition=bigmem --time=1:00:00 --cpus-per-task=16 ~/bluebrain-models/.venv/bin/python ~/calibrate_thalamocortical/calibrate_thalamocortical.py nest-version/thalamocortical-calibration/circuit_config.json
+
+
+#srun --pty --qos=bigmem --partition=bigmem --time=1:00:00 --cpus-per-task=8 ~/bluebrain-models/.venv/bin/python thalamocortical_validations.py nest-rewired/synapse-calibration/ephys_sorted/fully_calibrated/validations nest-rewired/synapse-calibration/ephys_sorted/circuit_config.json

@@ -2,6 +2,7 @@ The original and NEST version of the model are side-by-side here.
 In retrospect, I probably should have continued on with the luigi workflow in circuits-team-workflow.
 As it is, I unfortunately have a bunch of scripts that are run manually.
 
+This README needs to be rewritten, it is outdated
 
 sonata
 -------
@@ -65,9 +66,6 @@ There was a bug, as a result of the way simulations are run the thalamocortical 
 To address this, the calibration was rerun again on the calibrated circuit, the output is in thalamocortical-calibration/thalamocortical-calibration
 
 
-#For the non-sorted rewired calibration, I manually increased the amount of input to L5_PVs, because these were under-active in the full simulations.
-#I suspect a mutual antagonism with L4PVs.
-
 nest-version/synapse-calibration/ephys_sorted
 ---------------------------------------------
 
@@ -77,6 +75,8 @@ To mitigate this, we ran ~/background-calibration/sort_rheobase_by_cond.py to as
 ```
 bash sort_ephys.bash
 ```
+
+
 nest-version/synapse-calibration/ephys_sorted/rheobase_scaled
 -------------------------------------------------------------
 
@@ -158,20 +158,10 @@ drifting grating simulations can then be run
 
 
 
-with-thresholds
----------------
-
-format_circuit.py aims to reproduce the rheobase of the neurons, and adjusts their threshold potentials to do so.
-However, this leads to under-estimating the true threshold potential.
-Given that this approach leads to very high firing rates for some populations, we prefer instead to risk over-estimating rheobase to get the threshold potential right.
-
-The commands used can be found in nest-rewired/synapse-calibration/ephys_sorted/with-thresholds/history.py
-
 
 thalamocortical-scaled
 ----------------------
 
-L4 firing rates are too high even without background stimulation.
 Lien and scanziani noted that their input was an upper bound, so we must be overestimating by matching it.
 The allen institute must have been able to avoid this in their optimization step.
 
@@ -179,3 +169,5 @@ Lien and scanziani 2013 reported (supplementary fig 3) that without cortical sil
 So we scale thalamic synaptic strength by 80% to compensate.
 
 The mis-named script upscale_thalamocortical.bash scales thalamocortical synapses by certain ratio.
+
+
